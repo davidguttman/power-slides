@@ -111,7 +111,9 @@ const PowerSlides = (module.exports = {
   },
 
   onTouchend: function (evt) {
-    const hPct = evt.layerX / window.innerWidth
+    const touch = evt.changedTouches && evt.changedTouches[0]
+    const layerX = typeof evt.layerX === 'undefined' && touch ? touch.clientX : evt.layerX
+    const hPct = layerX / window.innerWidth
     if (hPct < 0.2) return this.prevSlide()
     if (hPct > 0.8) return this.nextSlide()
   },
