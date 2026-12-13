@@ -315,9 +315,9 @@ PS.layeredTitle(
 
 - `PS.nextSlide()` / `PS.prevSlide()` — programmatic navigation
 - Arrow keys — left/right
-- Touch — tap the left 20% / right 20% of the screen
+- Touch — swipe left/right anywhere on the slide, or tap the left 20% / right 20% of the screen. Touches on links, buttons, form fields, media controls, and iframes are left alone; add `data-ps-no-touch-nav` to opt any other element out
 - URL hash — `#/3` jumps to slide 3, and the hash updates as you navigate
-- Options — when the built-in options UI is enabled, the visible Options button hides after about 5 seconds; press `o` to reopen it
+- Options — when the built-in options UI is enabled, the visible Options button hides after about 5 seconds; press `o` to reopen it, or long-press the slide on a touch screen
 
 ## Asset loading
 
