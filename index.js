@@ -6,6 +6,18 @@ const createRemote = require('./remote')
 let started
 const slideNotesKey = Symbol.for('power-slides.notes')
 
+const swipeMinDistance = 40
+const swipeAxisRatio = 1.5
+const tapMaxMovement = 12
+const longPressMs = 600
+const touchNavigationBlockers = 'a[href], button, input, select, textarea, label, summary, iframe, video[controls], audio[controls], [role="button"], [contenteditable], .ps-remote-options, [data-ps-no-touch-nav]'
+
+// Touches that start on a control belong to that control, not to slide navigation.
+function isTouchNavigationBlocked (target) {
+  if (!target || typeof target.closest !== 'function') return false
+  return Boolean(target.closest(touchNavigationBlockers))
+}
+
 const PowerSlides = (module.exports = {
   title: titleSlide,
   image: imageSlide,
@@ -45,7 +57,9 @@ const PowerSlides = (module.exports = {
     window.addEventListener('hashchange', this.onHashChange.bind(this))
     window.addEventListener('keyup', this.onKeyup.bind(this))
     window.addEventListener('resize', this.onResize.bind(this))
+    window.addEventListener('touchstart', this.onTouchstart.bind(this), { passive: true })
     window.addEventListener('touchend', this.onTouchend.bind(this))
+    window.addEventListener('touchcancel', this.onTouchcancel.bind(this))
 
     const remoteOpts = opts.remote === true ? {} : (opts.remote || {})
     if (opts.remote || createRemote.hasControllerUrl(remoteOpts)) this.remote(remoteOpts)
@@ -110,10 +124,44 @@ const PowerSlides = (module.exports = {
     this.container.style.height = window.innerHeight + 'px'
   },
 
+  onTouchstart: function (evt) {
+    const touches = evt.touches || evt.changedTouches
+    const touch = touches && touches.length === 1 ? touches[0] : null
+    this.touchStart = touch ? { x: touch.clientX, y: touch.clientY, time: Date.now() } : null
+  },
+
+  onTouchcancel: function () {
+    this.touchStart = null
+  },
+
+  // Touch navigation: swipe left/right anywhere, or tap the left/right edge.
+  // A long press opens the options panel, since phones have no `o` key.
+  // Coordinates come from the touch itself. TouchEvent.layerX is undefined in
+  // Chrome and always 0 in iOS Safari, so it cannot be trusted for touches.
   onTouchend: function (evt) {
+    const start = this.touchStart
+    this.touchStart = null
+
+    if (evt.touches && evt.touches.length > 0) return
+    if (isTouchNavigationBlocked(evt.target)) return
+
     const touch = evt.changedTouches && evt.changedTouches[0]
-    const layerX = typeof evt.layerX === 'undefined' && touch ? touch.clientX : evt.layerX
-    const hPct = layerX / window.innerWidth
+    const x = touch ? touch.clientX : (typeof evt.clientX === 'number' ? evt.clientX : evt.layerX)
+    if (typeof x !== 'number' || !isFinite(x)) return
+
+    if (start && touch) {
+      const dx = touch.clientX - start.x
+      const dy = touch.clientY - start.y
+      const absX = Math.abs(dx)
+      const absY = Math.abs(dy)
+      if (absX >= swipeMinDistance && absX > absY * swipeAxisRatio) {
+        return dx < 0 ? this.nextSlide() : this.prevSlide()
+      }
+      if (absX > tapMaxMovement || absY > tapMaxMovement) return
+      if (Date.now() - start.time >= longPressMs) return this.openOptions()
+    }
+
+    const hPct = x / window.innerWidth
     if (hPct < 0.2) return this.prevSlide()
     if (hPct > 0.8) return this.nextSlide()
   },

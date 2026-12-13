@@ -631,7 +631,7 @@ function remoteOptionsPanel (PS, state) {
         ]),
         close
       ]),
-      h('p', { style: { color: '#bbb' } }, 'Press “o” any time to reopen this overlay.'),
+      h('p', { style: { color: '#bbb' } }, 'Press “o” or long-press the slide to reopen this overlay.'),
       remoteStatusView(state),
       deckView(state)
     )
